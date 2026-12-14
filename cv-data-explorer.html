@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV Data Explorer – CSIR-CECRI</title>
+<script>
+(function(){
+  var t=null;
+  try{t=localStorage.getItem('theme')}catch(e){}
+  if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');
+})();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{color-scheme:light;--nav:80px;--bg:#eef3f5;--surface:#fff;--soft:#f5f8fa;--text:#132b36;--muted:#566d78;--line:#d8e3e8;--accent:#08788a;--on-accent:#fff;--tint:#e0f3f5;--band:#0d3b47}
+[data-theme="dark"]{color-scheme:dark;--bg:#0b151b;--surface:#122129;--soft:#182a34;--text:#e6f0f3;--muted:#93aab5;--line:#263c48;--accent:#35c9dc;--on-accent:#05252b;--tint:#143842;--band:#0f2b35}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+h1,h2{font-family:Outfit,sans-serif;line-height:1.2}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.nav{position:fixed;inset:0 0 auto;height:var(--nav);z-index:1000;display:flex;justify-content:space-between;align-items:center;padding:0 40px;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 2px 20px rgba(0,0,0,.08)}
+.logo{max-width:100px;height:75px;display:block;border-radius:10px}
+.menu{display:flex;align-items:center;gap:.3rem}
+.menu a{color:var(--text);text-decoration:none;font-weight:500;font-size:20px;padding:10px 14px;border-radius:8px}
+.menu a:hover,.menu a.active{background:rgba(29,195,217,.08);color:#1dc3d9}
+.theme-toggle{width:60px;height:32px;min-height:0;flex-shrink:0;position:relative;overflow:hidden;padding:0;border:2px solid #ddd;border-radius:50px;background:linear-gradient(135deg,#ffd89b,#19547b);transition:all .4s}
+.theme-toggle:hover{box-shadow:0 0 15px rgba(102,126,234,.6);transform:scale(1.05)}
+.theme-toggle::before{content:'';position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:2px;left:3px;z-index:2;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:all .4s cubic-bezier(.68,-.55,.265,1.55)}
+.theme-toggle i{position:absolute;top:50%;transform:translateY(-50%);font-size:.9rem;z-index:1}
+.theme-toggle i.fa-moon{left:10px;color:#ffd700}
+.theme-toggle i.fa-sun{right:10px;color:#ffd700}
+[data-theme="dark"] .theme-toggle{background:linear-gradient(135deg,#667eea,#764ba2);border-color:#764ba2}
+[data-theme="dark"] .theme-toggle::before{left:calc(100% - 27px);background:#2c3e50}
+#burger{display:none;min-height:0;background:none;border:0;padding:10px}
+#burger span,#burger span::before,#burger span::after{display:block;width:28px;height:3px;border-radius:2px;background:var(--text);position:relative}
+#burger span::before,#burger span::after{content:'';position:absolute}
+#burger span::before{top:-8px}#burger span::after{top:8px}
+
+main{max-width:1100px;margin:0 auto;padding:calc(var(--nav) + 40px) 24px 48px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.intro{text-align:center;margin-bottom:12px}
+.intro h1{font-size:clamp(1.8rem,4vw,2.8rem)}
+.intro p{color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+h2{font-size:1.05rem;margin-bottom:12px}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.fields label{margin-top:0}
+
+input,select,button{font:inherit}
+input[type=text],select{width:100%;height:42px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--text)}
+input::placeholder{color:var(--muted)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+button{min-height:42px;border:1px solid var(--accent);border-radius:8px;padding:9px 14px;background:var(--accent);color:var(--on-accent);font-weight:700;cursor:pointer}
+button.secondary{background:transparent;color:var(--text);border-color:var(--line)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+#fileInput{width:100%;padding:22px 12px;border:2px dashed var(--accent);border-radius:10px;background:var(--tint);color:var(--text);cursor:pointer}
+#fileInput::file-selector-button{font:inherit;font-weight:700;border:0;border-radius:6px;padding:7px 12px;margin-right:10px;background:var(--accent);color:var(--on-accent);cursor:pointer}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px}
+
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar input[type=text]{flex:1;min-width:220px;width:auto}
+.status{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:12px}
+#activeFilters{display:flex;gap:8px;flex-wrap:wrap}
+#activeFilters:not(:empty){margin-bottom:12px}
+.stat{background:var(--tint);border-radius:20px;padding:4px 12px;font-size:13px}
+.stat a{color:var(--accent)!important;text-decoration:none;font-weight:700}
+
+.table-wrap{overflow:auto;max-height:65vh;min-height:280px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+td{max-width:320px;overflow:hidden;text-overflow:ellipsis}
+th{position:sticky;top:0;background:var(--soft);color:var(--muted)}
+tbody tr:hover{background:var(--tint)}
+.empty{text-align:center;padding:100px 20px;color:var(--muted);white-space:normal;max-width:none}
+tbody tr:has(.empty):hover{background:none}
+
+@media(max-width:768px){
+  :root{--nav:70px}
+  .nav{padding:0 16px}.logo{max-width:75px;height:46px}
+  #burger{display:block}
+  .menu{display:none;position:absolute;top:var(--nav);left:0;right:0;flex-direction:column;align-items:stretch;padding:12px;background:var(--surface);border-bottom:1px solid var(--line)}
+  .menu.open{display:flex}
+  .menu .theme-toggle{align-self:flex-start;margin:8px 14px}
+  .fields{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <img class="logo" src="assets/images/logo.jpeg" alt="CECRI Logo">
+  <button id="burger" aria-label="Menu" aria-expanded="false"><span></span></button>
+  <div class="menu" id="navMenu">
+    <a href="index.html">Home</a>
+    <a href="index.html#catalog">Equipments</a>
+    <a href="library.html">Library</a>
+    <a href="links.html" class="active">Links</a>
+    <a href="index.html#contact">Contact</a>
+    <button class="theme-toggle" id="themeToggle" aria-label="Switch light or dark mode"><i class="fas fa-moon" id="themeIcon"></i></button>
+  </div>
+</nav>
+
+<main>
+  <div class="intro"><h1>CV Data Explorer</h1><p>Upload, search, filter and export candidate information.</p></div>
+  <section class="panel">
+    <h2>Data file</h2>
+    <input id="fileInput" type="file" aria-label="Upload data file" accept=".csv,.json,.xlsx,.xls,.docx">
+      <p class="note">Choose or drop a CSV, JSON, Excel or Word (.docx) file. It is processed in your browser and not sent to a server. Excel reads the first sheet only; scanned Word files and .doc are not supported.</p>
+    <div class="row"><button class="secondary" id="clearBtn">Clear data</button></div>
+  </section>
+  <section class="panel">
+    <h2>Filter records</h2>
+    <div class="fields">
+      <div><label for="column">Column</label><select id="column"><option value="">Choose column</option></select></div>
+      <div><label for="operator">Condition</label><select id="operator"><option value="contains">Contains</option><option value="equals">Equals</option><option value="notEquals">Does not equal</option><option value="gt">Greater than</option><option value="gte">At least</option><option value="lt">Less than</option><option value="lte">At most</option><option value="empty">Is empty</option><option value="notEmpty">Is not empty</option></select></div>
+      <div><label for="filterValue">Value</label><input id="filterValue" type="text" placeholder="Filter value"></div>
+    </div>
+    <div class="row"><button id="addFilter">Add filter</button><button class="secondary" id="resetBtn">Reset filters</button></div>
+  </section>
+  <section class="panel">
+    <div class="toolbar">
+      <input id="search" type="text" aria-label="Search all columns" placeholder="Search all columns">
+      <button id="exportBtn" disabled>Export filtered CSV</button>
+    </div>
+    <div class="status"><span id="fileStat">No file loaded</span><span id="rowStat">0 records</span><span id="filteredStat">0 matching</span><span id="showing">Showing 0 records</span></div>
+    <div id="activeFilters"></div>
+    <div class="table-wrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<script>
+let rows=[], columns=[], filters=[];
+const $=id=>document.getElementById(id);
+
+function parseCSV(text){
+  text=text.replace(/^\uFEFF/,'');
+  const out=[];let row=[],cell='',quoted=false;
+  for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];
+    if(c==='"'&&quoted&&n==='"'){cell+='"';i++}
+    else if(c==='"')quoted=!quoted;
+    else if(c===','&&!quoted){row.push(cell);cell=''}
+    else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(x=>x!==''))out.push(row);row=[];cell=''}
+    else cell+=c;
+  }
+  row.push(cell);if(row.some(x=>x!==''))out.push(row);
+  if(!out.length)return [];
+  const heads=out.shift().map((h,i)=>h.trim()||`Column ${i+1}`);
+  return out.map(r=>Object.fromEntries(heads.map((h,i)=>[h,(r[i]??'').trim()])));
+}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function setData(data,name){
+  if(!Array.isArray(data)||!data.length||typeof data[0]!=='object'||Array.isArray(data[0])){alert('The file must contain a non-empty list of records with column headers.');return}
+  rows=data;columns=[...new Set(data.flatMap(r=>Object.keys(r)))];filters=[];
+  $('fileStat').textContent=name;$('rowStat').textContent=`${rows.length} records`;
+  $('column').innerHTML='<option value="">Choose column</option>'+columns.map(c=>`<option>${esc(c)}</option>`).join('');
+  $('exportBtn').disabled=false;render();
+}
+function pickField(text,labels){
+  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  for(const line of lines){
+    for(const label of labels){
+      const m=line.match(new RegExp('^'+label+'\\s*[:\\-]\\s*(.+)$','i'));
+      if(m)return m[1].trim();
+    }
+  }
+  return '';
+}
+async function readWord(file){
+  if(!window.mammoth)throw new Error('Word reader library did not load. Check your internet connection and reload the page.');
+  const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+  const text=result.value.trim();
+  if(!text)throw new Error('No readable text was found in this Word document.');
+  const fields={
+    'Candidate Name':['Name','Candidate Name','Full Name'],
+    'Email':['Email','E-mail'],
+    'Phone':['Phone','Mobile','Contact Number'],
+    'Highest Qualification':['Highest Qualification','Qualification','Education'],
+    'Specialization':['Specialization','Department','Discipline'],
+    'Experience (Years)':['Experience','Work Experience'],
+    'Skills':['Skills','Technical Skills','Key Skills'],
+    'Institution':['Institution','University','College'],
+    'Location':['Location','Address','City']
+  };
+  const record=Object.fromEntries(Object.entries(fields).map(([k,l])=>[k,pickField(text,l)]));
+  return [{...record,'Extracted CV Text':text,'Source File':file.name}];
+}
+$('fileInput').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const name=f.name.toLowerCase();let data;
+    if(name.endsWith('.json')){const j=JSON.parse(await f.text());data=Array.isArray(j)?j:(j.records||j.data||[])}
+    else if(name.endsWith('.csv'))data=parseCSV(await f.text());
+    else if(name.endsWith('.xlsx')||name.endsWith('.xls')){
+      if(!window.XLSX)throw new Error('Excel reader library did not load. Check your internet connection and reload the page.');
+      const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+      data=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:false});
+      if(!data.length)throw new Error('The first worksheet is empty or has no header row.');
+    }
+    else if(name.endsWith('.docx'))data=await readWord(f);
+    else throw new Error('Unsupported file. Choose CSV, JSON, XLSX, XLS or DOCX.');
+    setData(data,f.name);
+  }catch(err){alert('Could not read this file: '+err.message)}
+});
+$('addFilter').onclick=()=>{
+  const col=$('column').value,op=$('operator').value,val=$('filterValue').value;
+  if(!col){alert('Choose a column first.');return}
+  if(!['empty','notEmpty'].includes(op)&&!val.trim()){alert('Enter a value for this filter.');return}
+  filters.push({col,op,val});$('filterValue').value='';render();
+};
+function matches(r,f){
+  const raw=String(r[f.col]??''),a=raw.toLowerCase(),b=f.val.toLowerCase();
+  if(f.op==='contains')return a.includes(b);
+  if(f.op==='equals')return a===b;
+  if(f.op==='notEquals')return a!==b;
+  if(f.op==='empty')return raw.trim()==='';
+  if(f.op==='notEmpty')return raw.trim()!=='';
+  const x=Number(raw),y=Number(f.val);
+  if(raw.trim()===''||!Number.isFinite(x)||!Number.isFinite(y))return false;
+  return ({gt:x>y,gte:x>=y,lt:x<y,lte:x<=y})[f.op];
+}
+function filtered(){
+  const q=$('search').value.trim().toLowerCase();
+  return rows.filter(r=>filters.every(f=>matches(r,f))&&(!q||columns.some(c=>String(r[c]??'').toLowerCase().includes(q))));
+}
+function render(){
+  const data=filtered();
+  $('filteredStat').textContent=`${data.length} matching`;
+  $('showing').textContent=`Showing ${Math.min(data.length,500)} of ${rows.length} records`;
+  $('activeFilters').innerHTML=filters.map((f,i)=>`<span class="stat">${esc(f.col)} ${esc(f.op)} ${esc(f.val)} <a href="#" data-remove="${i}" aria-label="Remove filter">×</a></span>`).join('');
+  $('activeFilters').querySelectorAll('[data-remove]').forEach(a=>a.onclick=e=>{e.preventDefault();filters.splice(Number(a.dataset.remove),1);render()});
+  $('thead').innerHTML=columns.length?'<tr>'+columns.map(c=>`<th>${esc(c)}</th>`).join('')+'</tr>':'';
+  $('tbody').innerHTML=data.length?data.slice(0,500).map(r=>'<tr>'+columns.map(c=>`<td title="${esc(r[c])}">${esc(r[c])}</td>`).join('')+'</tr>').join(''):`<tr><td class="empty" colspan="${Math.max(columns.length,1)}">${rows.length?'No records match. Remove a filter or change your search.':'Upload a data file to see your records here.'}</td></tr>`;
+}
+$('search').addEventListener('input',render);
+$('resetBtn').onclick=()=>{filters=[];$('search').value='';render()};
+$('clearBtn').onclick=()=>{rows=[];columns=[];filters=[];$('fileInput').value='';$('search').value='';$('fileStat').textContent='No file loaded';$('rowStat').textContent='0 records';$('column').innerHTML='<option value="">Choose column</option>';$('exportBtn').disabled=true;render()};
+$('exportBtn').onclick=()=>{
+  const data=filtered();if(!data.length)return;
+  const csv=[columns,...data.map(r=>columns.map(c=>String(r[c]??'')))].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));
+  a.href=url;a.download='filtered-data.csv';a.click();URL.revokeObjectURL(url);
+};
+
+const isDark=()=>document.documentElement.getAttribute('data-theme')==='dark';
+const setIcon=()=>$('themeIcon').className=isDark()?'fas fa-sun':'fas fa-moon';
+$('themeToggle').onclick=()=>{
+  const next=isDark()?'light':'dark';
+  document.documentElement.setAttribute('data-theme',next);
+  try{localStorage.setItem('theme',next)}catch(e){}
+  setIcon();
+};
+$('burger').onclick=()=>$('burger').setAttribute('aria-expanded',$('navMenu').classList.toggle('open'));
+setIcon();
+render();
+</script>
+</body>
+</html>
